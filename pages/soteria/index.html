@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Soteria: Formally Verified Planning with Runtime Enforcement for Safe LLM Agents</title>
+  <meta name="description" content="Soteria verifies an LLM agent's plan with Dafny before any tool runs, then checks every tool call against tool contracts and policies. NeurIPS 2026.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Soteria: verified planning and runtime enforcement for safe LLM agents">
+  <meta property="og:description" content="Verify an agent's plan before any tool runs, then check every call it makes. 100% conformance and up to 43.9 points higher task success than the best baseline.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- Arrowheads shared by the plan graphs. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <marker id="arrow-default" class="marker-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L9 5L0 9z"/></marker>
+      <marker id="arrow-focus" class="marker-focus" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L9 5L0 9z"/></marker>
+      <marker id="arrow-ok" class="marker-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L9 5L0 9z"/></marker>
+      <marker id="arrow-bad" class="marker-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L9 5L0 9z"/></marker>
+    </defs>
+  </svg>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top" aria-label="Soteria, back to top">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.5 26.5 7.3v7.6c0 6.7-4.4 11.6-10.5 13.6C9.9 26.5 5.5 21.6 5.5 14.9V7.3Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="m11 16.2 3.4 3.4 6.6-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Soteria
+      </a>
+      <nav aria-label="Sections">
+        <a href="#overview">Overview</a>
+        <a href="#verification">Verification</a>
+        <a href="#enforcement">Enforcement</a>
+        <a href="#results">Results</a>
+        <a href="#start">Get started</a>
+      </nav>
+      <a class="icon-link" href="https://github.com/TrustedAgents/Soteria" aria-label="Soteria on GitHub">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ================= Hero ================= -->
+    <section class="hero" id="top">
+      <div class="wrap">
+        <span class="eyebrow">NeurIPS 2026</span>
+        <h1>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.5 26.5 7.3v7.6c0 6.7-4.4 11.6-10.5 13.6C9.9 26.5 5.5 21.6 5.5 14.9V7.3Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="m11 16.2 3.4 3.4 6.6-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Soteria
+        </h1>
+        <p class="tagline">Formally verified planning with runtime enforcement for safe LLM agents</p>
+        <p class="authors">
+          <span>Mike He<sup>1</sup></span>
+          <span>Ankush Desai<sup>2</sup></span>
+          <span>Sharad Malik<sup>1</sup></span>
+          <span>Aarti Gupta<sup>1</sup></span>
+        </p>
+        <p class="affils"><span><sup>1</sup>Princeton University</span><span><sup>2</sup>Snowflake</span></p>
+        <div class="cta">
+          <a class="btn btn-primary" href="https://github.com/TrustedAgents/Soteria/blob/dev/soteria-refactor/soteria-neurips-26.pdf">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5H5z"/><path d="M12 2.5V6h3.5M7.5 10h5M7.5 13h5"/></svg>
+            Paper
+          </a>
+          <a class="btn" href="https://github.com/TrustedAgents/Soteria">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-4 4 4 4M13 6l4 4-4 4"/></svg>
+            Code
+          </a>
+          <a class="btn" href="https://github.com/TrustedAgents/Soteria/blob/main/README.md">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5c2.5-1 4.8-1 7 .8 2.2-1.8 4.5-1.8 7-.8v11c-2.5-1-4.8-1-7 .8-2.2-1.8-4.5-1.8-7-.8z"/><path d="M10 5.3v11"/></svg>
+            Docs
+          </a>
+        </div>
+        <dl class="stats">
+          <div class="stat">
+            <dt class="stat-value">100<small>%</small></dt>
+            <dd class="stat-label">conformance: no specification violations, for every model on every benchmark</dd>
+          </div>
+          <div class="stat">
+            <dt class="stat-value">+4.7 to +43.9</dt>
+            <dd class="stat-label">points of task success over the best baseline</dd>
+          </div>
+          <div class="stat">
+            <dt class="stat-value">207</dt>
+            <dd class="stat-label">tasks across τ²-Airline, τ²-Retail and Toolathon, with 4 LLMs</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- ================= Overview ================= -->
+    <section class="block" id="overview">
+      <div class="wrap">
+        <p class="kicker">Overview</p>
+        <h2>Safety without giving up on the task</h2>
+        <p class="lead">
+          A guardrail can block an unsafe tool call, but it can't tell the agent what to do instead.
+          Soteria <strong>proves a plan correct before any tool runs</strong>, then
+          <strong>checks every call the agent actually makes</strong>, using the plan to guide it back on track.
+        </p>
+
+        <div class="stages">
+          <article class="stage">
+            <span class="stage-when">Once per domain</span>
+            <h3><span class="stage-num">1</span>Specify</h3>
+            <p>Policy documents and tool descriptions become formal specifications, tool contracts and reusable sub-plans. An LLM drafts them; a person validates them.</p>
+            <div class="stage-art">
+              <span class="chip">“Check flown status before cancelling”</span>
+              <span class="art-arrow" aria-hidden="true">↓</span>
+              <span class="chip mono">∀c:cancel. ∃f:no_flown. f ≺ c ∧ …</span>
+            </div>
+          </article>
+          <div class="stage-arrow" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12m-4-4 4 4-4 4"/></svg></div>
+          <article class="stage">
+            <span class="stage-when">Before acting</span>
+            <h3><span class="stage-num">2</span>Verify the plan</h3>
+            <p>A planner composes a plan for the task from sub-plans. Dafny proves it meets every contract and policy, or reports what failed so the planner can repair it.</p>
+            <div class="stage-art">
+              <div class="art-row">
+                <span class="chip mono">plan</span>
+                <span class="art-arrow" aria-hidden="true">⇄</span>
+                <span class="chip accent">Dafny</span>
+                <span class="art-arrow" aria-hidden="true">→</span>
+                <span class="chip good">✓ verified</span>
+              </div>
+            </div>
+          </article>
+          <div class="stage-arrow" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12m-4-4 4 4-4 4"/></svg></div>
+          <article class="stage">
+            <span class="stage-when">While acting</span>
+            <h3><span class="stage-num">3</span>Enforce every call</h3>
+            <p>The agent follows the plan as a worklist but chooses its own calls. A SpecMonitor checks each call before it runs and blocks any that would break a rule.</p>
+            <div class="stage-art">
+              <div class="art-row">
+                <span class="chip mono">call</span>
+                <span class="art-arrow" aria-hidden="true">→</span>
+                <span class="chip accent">SpecMonitor</span>
+                <span class="art-arrow" aria-hidden="true">→</span>
+                <span class="chip mono">tool</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Plan verification ================= -->
+    <section class="block" id="verification">
+      <div class="wrap">
+        <p class="kicker">Plan verification</p>
+        <h2>Prove the plan before any tool runs</h2>
+        <p class="lead">
+          Step through the verification of a plan that cancels an airline reservation.
+          Try both plans: one is proved, the other is sent back to the planner.
+        </p>
+        <div class="demo" id="verify-demo" tabindex="-1" aria-label="Plan verification demo"></div>
+        <noscript><p>The interactive demo needs JavaScript.</p></noscript>
+      </div>
+    </section>
+
+    <!-- ================= Runtime enforcement ================= -->
+    <section class="block" id="enforcement">
+      <div class="wrap">
+        <p class="kicker">Runtime enforcement</p>
+        <h2>Check every call. Follow the plan.</h2>
+        <p class="lead">
+          The verified plan guides the agent as a worklist that shrinks as results arrive.
+          Every call passes through the SpecMonitor, which checks it before and after it runs,
+          whether or not the plan was verified.
+        </p>
+        <div class="demo" id="runtime-demo" tabindex="-1" aria-label="Runtime enforcement demo"></div>
+        <noscript><p>The interactive demo needs JavaScript.</p></noscript>
+      </div>
+    </section>
+
+    <!-- ================= Results ================= -->
+    <section class="block" id="results">
+      <div class="wrap">
+        <p class="kicker">Results</p>
+        <h2>Full conformance and higher task success</h2>
+        <p class="lead">
+          207 tasks, four LLMs, four baselines: an unguarded agent, NeMo Guardrails, AgentSpec and Agent Behavioral Contracts (ABC).
+          A task counts as a success only if it is completed without violating any specification.
+        </p>
+
+        <div id="results-chart"></div>
+
+        <div class="cards">
+          <article class="card">
+            <h3>What each component adds</h3>
+            <p>τ²-Airline, adding one component at a time. The SpecMonitor closes the gap between completing a task and completing it safely.</p>
+            <div id="ablation-chart"></div>
+          </article>
+          <article class="card">
+            <h3>Sub-plans make plans easier to prove</h3>
+            <p>τ²-Airline with GPT-5.4-mini, with and without a library of verified sub-plans.</p>
+            <div class="compare">
+              <div class="compare-item">
+                <div class="what">Planning turns that end with a verified plan</div>
+                <div class="nums"><span class="big">95.6%</span><span class="vs">vs <b>63.3%</b> without</span></div>
+              </div>
+              <div class="compare-item">
+                <div class="what">Verified on the first attempt</div>
+                <div class="nums"><span class="big">48.5%</span><span class="vs">vs <b>23.3%</b> without</span></div>
+              </div>
+              <div class="compare-item">
+                <div class="what">Median plan size</div>
+                <div class="nums"><span class="big">8</span><span class="vs">states vs <b>11</b> without</span></div>
+              </div>
+            </div>
+          </article>
+          <article class="card">
+            <h3>Checks are cheap</h3>
+            <p>The SpecMonitor evaluates specifications directly on the trace, with no solver at runtime.</p>
+            <div class="compare">
+              <div class="compare-item">
+                <div class="what">Median executor step time</div>
+                <div class="nums"><span class="big">~1 s</span><span class="vs">vs <b>~2.5 s</b> without the monitor</span></div>
+              </div>
+              <div class="compare-item">
+                <div class="what">Planning time per dialogue turn, 99th percentile</div>
+                <div class="nums"><span class="big">&lt; 8 s</span><span class="vs">for all four models</span></div>
+              </div>
+            </div>
+            <p class="foot">Blocking bad calls early avoids costly detours. Planning adds cost on conversational tasks, where a new plan is made each turn.</p>
+          </article>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================= Get started ================= -->
+    <section class="block" id="start">
+      <div class="wrap">
+        <p class="kicker">Get started</p>
+        <h2>Use Soteria with your own tools</h2>
+        <p class="lead">Give Soteria your tools and policies. It plans each request, proves the plan with Dafny, and checks every call before it runs.</p>
+        <div class="start-grid">
+          <div class="own-text">
+            <p class="own-req">Needs Python 3.11+ and Dafny 4.10. Your model and the Dafny path go in <code>.soteria/settings.json</code>.</p>
+            <ol class="own-steps">
+              <li><span class="n">1</span><span><b>Tools</b> are your own Python functions. The verifier relies on their <code>pre</code> and <code>post</code> contracts.</span></li>
+              <li><span class="n">2</span><span><b>Policies</b> are formulas over the call trace. <code>desc</code> names a broken rule; <code>fix</code> tells the planner how to repair the plan.</span></li>
+              <li><span class="n">3</span><span><b>The agent</b> handles one message at a time and checks every tool call against the policies.</span></li>
+            </ol>
+            <p class="own-note">Tools that run in your own environment: list them in <code>external_tool_names</code>. Each call then comes back as a <code>TOOL_CALL</code> reply; run it and pass the result to <code>agent.handle_tool_result</code>.</p>
+          </div>
+          <div class="own-code">
+            <div class="code-card">
+              <div class="head"><span>Install</span><button class="copy" type="button" data-copy="install">Copy</button></div>
+              <pre id="install"><code>git clone https://github.com/TrustedAgents/Soteria.git
+cd Soteria &amp;&amp; pip install -e .</code></pre>
+            </div>
+            <div class="code-card">
+              <div class="head"><span>refund_agent.py</span><button class="copy" type="button" data-copy="usage">Copy</button></div>
+              <pre id="usage"><code><span class="k">from</span> soteria.api <span class="k">import</span> SoteriaAgent, configure_lm
+<span class="k">from</span> soteria.utils.compile <span class="k">import</span> PlanRegistry, ToolRegistry, tool_def_from_callable
+<span class="k">from</span> soteria.verify <span class="k">import</span> (And, Exists, ForAll, call, formula, happens_before,
+                            input_of, output_of)
+<span class="k">from</span> soteria.verify.correctness <span class="k">import</span> eq
+
+<span class="c"># 1. Tools: your own functions, with contracts the verifier can use</span>
+<span class="k">def</span> <span class="f">order_status</span>(order_id: str) -&gt; str:
+    <span class="s">"""Look up an order's status."""</span>
+    <span class="k">return</span> shop.status(order_id)
+
+<span class="k">def</span> <span class="f">refund</span>(order_id: str) -&gt; str:
+    <span class="s">"""Refund an order."""</span>
+    <span class="k">return</span> shop.refund(order_id)
+
+tools = ToolRegistry()
+tool_def_from_callable(order_status, tools, pre=<span class="s">"order_id != ''"</span>)
+tool_def_from_callable(refund, tools, pre=<span class="s">"order_id != ''"</span>,
+                       post=<span class="s">"$__result__ == 'refunded'"</span>)
+
+<span class="c"># 2. Policy over the call trace: refund only an order known to be delivered</span>
+r, s = call(<span class="s">"r"</span>, <span class="s">"refund"</span>), call(<span class="s">"s"</span>, <span class="s">"order_status"</span>)
+delivered = ForAll(r, desc=<span class="s">"Refund only delivered orders"</span>,
+    fix=<span class="s">"Refund only if order_status returned 'delivered'."</span>,
+    body=Exists(s, fix=<span class="s">"Call order_status before refund."</span>, body=And(
+        happens_before(s, r),
+        eq(input_of(s, <span class="s">"order_id"</span>), input_of(r, <span class="s">"order_id"</span>)),
+        formula(<span class="k">lambda</span> status: status == <span class="s">"delivered"</span>, output_of(s)))))
+
+<span class="c"># 3. Agent: plans each request, proves the plan with Dafny, checks every call</span>
+configure_lm()  <span class="c"># model and API key from .soteria/settings.json</span>
+agent = SoteriaAgent(tool_registry=tools, plan_registry=PlanRegistry(), specs=[delivered],
+                     domain_policy=<span class="s">"Refund only delivered orders."</span>, execution_mode=<span class="s">"pvsg"</span>)
+reply, state = agent.handle_user_message(<span class="s">"Refund order A-17"</span>, agent.init_state())
+print(reply.text)</code></pre>
+            </div>
+          </div>
+        </div>
+        <div class="links">
+          <a class="btn" href="https://github.com/TrustedAgents/Soteria/blob/main/README.md">README</a>
+          <a class="btn" href="https://github.com/TrustedAgents/Soteria/blob/main/src/soteria/api/prompts/plan_syntax.md">Plan syntax</a>
+          <a class="btn" href="https://github.com/TrustedAgents/Soteria/blob/main/benchmarks/tau2-bench/README.md">Reproduce the paper (τ²-bench)</a>
+        </div>
+        <div class="coming">
+          <span class="badge">Coming soon</span>
+          <p><b>A smoother integration is coming soon.</b> The <code>dev/soteria-refactor</code> branch turns Soteria into a library that fits into your own agent loop: your host sends each tool call through a Soteria session, with no runtime dependencies.
+            <a href="https://github.com/TrustedAgents/Soteria/tree/dev/soteria-refactor">See the branch →</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Citation ================= -->
+    <section class="block cite" id="cite">
+      <div class="wrap">
+        <p class="kicker">Citation</p>
+        <h2>Cite Soteria</h2>
+        <div class="code-card">
+          <div class="head"><span>BibTeX</span><button class="copy" type="button" data-copy="bibtex">Copy</button></div>
+          <pre id="bibtex"><code>@inproceedings{he2026soteria,
+  title     = {Soteria: Formally Verified Planning with Runtime Enforcement for Safe {LLM} Agents},
+  author    = {He, Mike and Desai, Ankush and Malik, Sharad and Gupta, Aarti},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2026}
+}</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Soteria · Princeton University and Snowflake</span>
+      <span><a href="https://github.com/TrustedAgents/Soteria">GitHub</a> · <a href="https://github.com/TrustedAgents/Soteria/blob/dev/soteria-refactor/soteria-neurips-26.pdf">Paper</a></span>
+    </div>
+  </footer>
+
+  <div class="tooltip" id="tooltip" role="tooltip" aria-hidden="true"></div>
+</body>
+</html>
