@@ -1,5 +1,13 @@
 [
   {
+    "id": "NeurIPS26Soteria",
+    "title": "Soteria: Formally Verified Planning with Runtime Enforcement for Safe LLM Agents",
+    "venue": "NeurIPS'26 Oral Presentation",
+    "year": "December 2026",
+    "img": "assets/img/img-specy.png",
+    "slides": "assets/talks/Soteria_Slides.pdf"
+  },
+  {
     "id": "ChipAgentTalk",
     "title": "From Specifications to Formal Guarantees",
     "venue": "Invited Talk @ ChipAgent",
